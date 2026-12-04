@@ -131,8 +131,10 @@ if (botToken) {
   bot.on(Events.InteractionCreate, async (interaction) => {
 
     if (!interaction.isChatInputCommand()) return;
+    if (interaction.commandName !== "play") return;
 
-    if (interaction.commandName === "play") {
+    try {
+      await interaction.deferReply();
 
       const embed = new EmbedBuilder()
         .setTitle("🎮 GameZone")
@@ -148,11 +150,19 @@ if (botToken) {
           .setURL("https://gamezone-discord-1.onrender.com")
       );
 
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [embed],
         components: [row]
       });
 
+    } catch (error) {
+      console.error("Fehler beim Ausführen von /play:", error);
+
+      if (interaction.deferred) {
+        await interaction.editReply(
+          "❌ GameZone konnte gerade nicht geöffnet werden."
+        ).catch(console.error);
+      }
     }
 
   });
