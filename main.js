@@ -1,4 +1,3 @@
-
 import "./style.css";
 import { io } from "socket.io-client";
 import { Chess } from "chess.js";
@@ -20,12 +19,16 @@ let chess = new Chess();
 let selectedSquare = null;
 let ticBoard = Array(9).fill("");
 let ticTurn = "X";
-let connectBoard = Array.from({length:6},()=>Array(7).fill(""));
+let connectBoard = Array.from({ length: 6 }, () => Array(7).fill(""));
 let connectTurn = "🔴";
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[c]);
 }
 
@@ -42,19 +45,21 @@ function shell(content) {
       ${content}
       <footer>GAMEZONE · Spiele mit Freunden</footer>
     </main>`;
+
   document.querySelector("#join-top")?.addEventListener("click", showJoin);
 }
 
 function toast(message) {
   const el = document.querySelector(".toast");
   if (!el) return;
+
   el.textContent = message;
   el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 2500);
 }
 
 function connectSocket() {
-  socket = io(API_BASE, { transports:["websocket","polling"] });
+  socket = io(API_BASE, { transports: ["websocket", "polling"] });
 
   socket.on("connect", () => {
     console.log("GameZone verbunden.");
@@ -100,7 +105,7 @@ function createRoom() {
     return;
   }
 
-  socket.emit("create-room", {player:playerName}, result => {
+  socket.emit("create-room", { player: playerName }, result => {
     if (!result?.ok) {
       alert(result?.error || "Spielraum konnte nicht erstellt werden.");
       return;
@@ -141,9 +146,9 @@ function joinRoom() {
     return;
   }
 
-  if (name) playerName = name.slice(0,24);
+  if (name) playerName = name.slice(0, 24);
 
-  socket.emit("join-room", {room:code, player:playerName}, result => {
+  socket.emit("join-room", { room: code, player: playerName }, result => {
     if (!result?.ok) {
       alert(result?.error || "Beitritt fehlgeschlagen.");
       return;
@@ -219,8 +224,9 @@ function menu() {
 
   document.querySelector("#rename").addEventListener("click", () => {
     const name = prompt("Dein Spielername:", playerName);
+
     if (name?.trim()) {
-      playerName = name.trim().slice(0,24);
+      playerName = name.trim().slice(0, 24);
       menu();
     }
   });
@@ -258,21 +264,21 @@ function startGame(type) {
   if (type === "chess") {
     chess = new Chess();
     renderChess();
-    broadcast({type:"chess",fen:chess.fen()});
+    broadcast({ type: "chess", fen: chess.fen() });
   }
 
   if (type === "tic") {
     ticBoard = Array(9).fill("");
     ticTurn = "X";
     renderTic();
-    broadcast({type:"tic",board:ticBoard,turn:ticTurn});
+    broadcast({ type: "tic", board: ticBoard, turn: ticTurn });
   }
 
   if (type === "connect") {
-    connectBoard = Array.from({length:6},()=>Array(7).fill(""));
+    connectBoard = Array.from({ length: 6 }, () => Array(7).fill(""));
     connectTurn = "🔴";
     renderConnect();
-    broadcast({type:"connect",board:connectBoard,turn:connectTurn});
+    broadcast({ type: "connect", board: connectBoard, turn: connectTurn });
   }
 }
 
@@ -282,33 +288,62 @@ function broadcast(state) {
 
 function pieceSymbol(piece) {
   return ({
-    wk:"♔", wq:"♕", wr:"♖", wb:"♗", wn:"♘", wp:"♙",
-    bk:"♚", bq:"♛", br:"♜", bb:"♝", bn:"♞", bp:"♟"
+    wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
+    bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
   })[piece.color + piece.type];
 }
 
+/* SCHACHBRETT MIT SPIELER-PERSPEKTIVE UND ZUGHINWEISEN */
 function renderChess() {
   const board = chess.board();
   let cells = "";
 
-  board.forEach((row,r) => row.forEach((piece,c) => {
-    const sq = `${"abcdefgh"[c]}${8-r}`;
-    const dark = (r+c)%2 === 1;
-    cells += `
-      <button class="square ${dark?"dark":"light"} ${selectedSquare===sq?"chosen":""}"
-        data-square="${sq}" aria-label="${sq}">
-        ${piece ? `<span class="piece ${piece.color==="w"?"white-piece":"black-piece"}">${pieceSymbol(piece)}</span>` : ""}
-        ${c===0 ? `<small class="coordinate rank">${8-r}</small>` : ""}
-        ${r===7 ? `<small class="coordinate file">${"abcdefgh"[c]}</small>` : ""}
-      </button>`;
-  }));
+  // Der Gast spielt Schwarz und sieht das Brett deshalb gedreht.
+  const flipped = role === "guest";
+
+  // Alle legalen Ziele der aktuell ausgewählten Figur ermitteln.
+  const legalMoves = selectedSquare
+    ? chess.moves({ square: selectedSquare, verbose: true })
+    : [];
+
+  const legalTargets = new Set(legalMoves.map(move => move.to));
+
+  // Die angezeigten Reihen und Spalten werden für Schwarz umgedreht.
+  for (let displayRow = 0; displayRow < 8; displayRow++) {
+    for (let displayCol = 0; displayCol < 8; displayCol++) {
+      const r = flipped ? 7 - displayRow : displayRow;
+      const c = flipped ? 7 - displayCol : displayCol;
+
+      const piece = board[r][c];
+      const sq = `${"abcdefgh"[c]}${8 - r}`;
+      const dark = (r + c) % 2 === 1;
+      const isLegalTarget = legalTargets.has(sq);
+
+      cells += `
+        <button
+          class="square ${dark ? "dark" : "light"} ${selectedSquare === sq ? "chosen" : ""} ${isLegalTarget ? "legal-move" : ""}"
+          data-square="${sq}"
+          aria-label="${sq}"
+        >
+          ${piece
+            ? `<span class="piece ${piece.color === "w" ? "white-piece" : "black-piece"}">${pieceSymbol(piece)}</span>`
+            : ""}
+          ${isLegalTarget
+            ? `<span class="legal-indicator ${piece ? "capture" : ""}"></span>`
+            : ""}
+          ${displayCol === 0 ? `<small class="coordinate rank">${8 - r}</small>` : ""}
+          ${displayRow === 7 ? `<small class="coordinate file">${"abcdefgh"[c]}</small>` : ""}
+        </button>
+      `;
+    }
+  }
 
   const turnText = chess.isGameOver()
-    ? (chess.isDraw() ? "Unentschieden!" : `${chess.turn()==="w"?"Schwarz":"Weiß"} gewinnt!`)
-    : `${chess.turn()==="w"?"⚪ Weiß":"⚫ Schwarz"} ist am Zug`;
+    ? (chess.isDraw() ? "Unentschieden!" : `${chess.turn() === "w" ? "Schwarz" : "Weiß"} gewinnt!`)
+    : `${chess.turn() === "w" ? "⚪ Weiß" : "⚫ Schwarz"} ist am Zug`;
 
   shell(`
-    ${gameHeader("♟️ Schach","Spielt abwechselnd eure Züge.")}
+    ${gameHeader("♟️ Schach", "Spielt abwechselnd eure Züge.")}
     <section class="board-wrap">
       <div class="turn">${turnText}</div>
       <div class="chessboard">${cells}</div>
@@ -326,10 +361,11 @@ function renderChess() {
 
   document.querySelector("#chess-reset").addEventListener("click", () => {
     if (role !== "host") return;
+
     chess = new Chess();
     selectedSquare = null;
     renderChess();
-    broadcast({type:"chess",fen:chess.fen()});
+    broadcast({ type: "chess", fen: chess.fen() });
   });
 }
 
@@ -343,21 +379,22 @@ function chessClick(square) {
       selectedSquare = square;
       renderChess();
     }
+
     return;
   }
 
   try {
     const move = chess.move({
-      from:selectedSquare,
-      to:square,
-      promotion:"q"
+      from: selectedSquare,
+      to: square,
+      promotion: "q"
     });
 
     selectedSquare = null;
 
     if (move) {
       renderChess();
-      broadcast({type:"chess",fen:chess.fen()});
+      broadcast({ type: "chess", fen: chess.fen() });
     } else {
       selectedSquare = chess.get(square)?.color === myColor ? square : null;
       renderChess();
@@ -369,13 +406,16 @@ function chessClick(square) {
 }
 
 function ticWinner(board) {
-  for (const [a,b,c] of [
-    [0,1,2],[3,4,5],[6,7,8],
-    [0,3,6],[1,4,7],[2,5,8],
-    [0,4,8],[2,4,6]
+  for (const [a, b, c] of [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
   ]) {
-    if (board[a] && board[a]===board[b] && board[a]===board[c]) return board[a];
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return board[a];
+    }
   }
+
   return board.every(Boolean) ? "draw" : null;
 }
 
@@ -383,13 +423,13 @@ function renderTic() {
   const winner = ticWinner(ticBoard);
 
   shell(`
-    ${gameHeader("❌⭕ Tic-Tac-Toe","Setzt abwechselnd euer Zeichen.")}
+    ${gameHeader("❌⭕ Tic-Tac-Toe", "Setzt abwechselnd euer Zeichen.")}
     <section class="simple-game">
-      <div class="turn">${winner ? (winner==="draw"?"Unentschieden!":`${winner} hat gewonnen!`) : `Am Zug: ${ticTurn}`}</div>
+      <div class="turn">${winner ? (winner === "draw" ? "Unentschieden!" : `${winner} hat gewonnen!`) : `Am Zug: ${ticTurn}`}</div>
       <div class="tic-board">
-        ${ticBoard.map((v,i)=>`<button data-cell="${i}" class="tic-cell">${v}</button>`).join("")}
+        ${ticBoard.map((v, i) => `<button data-cell="${i}" class="tic-cell">${v}</button>`).join("")}
       </div>
-      ${role==="host" ? '<button class="secondary" id="tic-reset">Neues Spiel</button>' : ""}
+      ${role === "host" ? '<button class="secondary" id="tic-reset">Neues Spiel</button>' : ""}
     </section>
   `);
 
@@ -397,16 +437,16 @@ function renderTic() {
 
   document.querySelectorAll("[data-cell]").forEach(button => {
     button.addEventListener("click", () => {
-      const myMark = role==="host" ? "X" : "O";
+      const myMark = role === "host" ? "X" : "O";
       const i = Number(button.dataset.cell);
 
-      if (ticTurn!==myMark || ticBoard[i] || winner) return;
+      if (ticTurn !== myMark || ticBoard[i] || winner) return;
 
       ticBoard[i] = myMark;
-      ticTurn = myMark==="X" ? "O" : "X";
+      ticTurn = myMark === "X" ? "O" : "X";
 
       renderTic();
-      broadcast({type:"tic",board:ticBoard,turn:ticTurn});
+      broadcast({ type: "tic", board: ticBoard, turn: ticTurn });
     });
   });
 
@@ -414,23 +454,25 @@ function renderTic() {
     ticBoard = Array(9).fill("");
     ticTurn = "X";
     renderTic();
-    broadcast({type:"tic",board:ticBoard,turn:ticTurn});
+    broadcast({ type: "tic", board: ticBoard, turn: ticTurn });
   });
 }
 
 function connectWinner(board) {
-  for (let r=0;r<6;r++) {
-    for (let c=0;c<7;c++) {
-      const p=board[r][c];
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 7; c++) {
+      const p = board[r][c];
       if (!p) continue;
 
-      for (const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
-        let ok=true;
+      for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+        let ok = true;
 
-        for (let k=1;k<4;k++) {
-          const rr=r+dr*k, cc=c+dc*k;
-          if (rr<0 || rr>=6 || cc<0 || cc>=7 || board[rr][cc]!==p) {
-            ok=false;
+        for (let k = 1; k < 4; k++) {
+          const rr = r + dr * k;
+          const cc = c + dc * k;
+
+          if (rr < 0 || rr >= 6 || cc < 0 || cc >= 7 || board[rr][cc] !== p) {
+            ok = false;
             break;
           }
         }
@@ -445,18 +487,18 @@ function connectWinner(board) {
 
 function renderConnect() {
   const winner = connectWinner(connectBoard);
-  const mark = role==="host" ? "🔴" : "🟡";
+  const mark = role === "host" ? "🔴" : "🟡";
 
   shell(`
-    ${gameHeader("🔴 Vier gewinnt","Verbinde vier Spielsteine.")}
+    ${gameHeader("🔴 Vier gewinnt", "Verbinde vier Spielsteine.")}
     <section class="simple-game">
       <div class="turn">${winner ? `${winner} hat gewonnen!` : `Am Zug: ${connectTurn}`}</div>
       <div class="connect-board">
-        ${connectBoard.map((row,r)=>row.map((v,c)=>`
-          <button class="connect-cell" data-col="${c}">${v||""}</button>
+        ${connectBoard.map((row, r) => row.map((v, c) => `
+          <button class="connect-cell" data-col="${c}">${v || ""}</button>
         `).join("")).join("")}
       </div>
-      ${role==="host" ? '<button class="secondary" id="connect-reset">Neues Spiel</button>' : ""}
+      ${role === "host" ? '<button class="secondary" id="connect-reset">Neues Spiel</button>' : ""}
     </section>
   `);
 
@@ -464,16 +506,16 @@ function renderConnect() {
 
   document.querySelectorAll("[data-col]").forEach(button => {
     button.addEventListener("click", () => {
-      if (winner || connectTurn!==mark) return;
+      if (winner || connectTurn !== mark) return;
 
-      const col=Number(button.dataset.col);
+      const col = Number(button.dataset.col);
 
-      for (let r=5;r>=0;r--) {
+      for (let r = 5; r >= 0; r--) {
         if (!connectBoard[r][col]) {
-          connectBoard[r][col]=mark;
-          connectTurn=mark==="🔴"?"🟡":"🔴";
+          connectBoard[r][col] = mark;
+          connectTurn = mark === "🔴" ? "🟡" : "🔴";
           renderConnect();
-          broadcast({type:"connect",board:connectBoard,turn:connectTurn});
+          broadcast({ type: "connect", board: connectBoard, turn: connectTurn });
           break;
         }
       }
@@ -481,48 +523,48 @@ function renderConnect() {
   });
 
   document.querySelector("#connect-reset")?.addEventListener("click", () => {
-    connectBoard=Array.from({length:6},()=>Array(7).fill(""));
-    connectTurn="🔴";
+    connectBoard = Array.from({ length: 6 }, () => Array(7).fill(""));
+    connectTurn = "🔴";
     renderConnect();
-    broadcast({type:"connect",board:connectBoard,turn:connectTurn});
+    broadcast({ type: "connect", board: connectBoard, turn: connectTurn });
   });
 }
 
 function applyRemoteState(state) {
-  if (!state || !["chess","tic","connect"].includes(state.type)) return;
+  if (!state || !["chess", "tic", "connect"].includes(state.type)) return;
 
-  activeGame=state.type;
+  activeGame = state.type;
 
-  if (state.type==="chess" && state.fen) {
+  if (state.type === "chess" && state.fen) {
     try {
       chess.load(state.fen);
-      selectedSquare=null;
+      selectedSquare = null;
       renderChess();
     } catch {}
   }
 
-  if (state.type==="tic" && Array.isArray(state.board)) {
-    ticBoard=state.board;
-    ticTurn=state.turn;
+  if (state.type === "tic" && Array.isArray(state.board)) {
+    ticBoard = state.board;
+    ticTurn = state.turn;
     renderTic();
   }
 
-  if (state.type==="connect" && Array.isArray(state.board)) {
-    connectBoard=state.board;
-    connectTurn=state.turn;
+  if (state.type === "connect" && Array.isArray(state.board)) {
+    connectBoard = state.board;
+    connectTurn = state.turn;
     renderConnect();
   }
 }
 
 async function boot() {
   try {
-    if (window.location.hostname!=="localhost" && CLIENT_ID) {
+    if (window.location.hostname !== "localhost" && CLIENT_ID) {
       const sdk = new DiscordSDK(CLIENT_ID);
       await sdk.ready();
-      discordContext=true;
+      discordContext = true;
     }
   } catch (error) {
-    console.warn("Discord Activity nicht verbunden:",error);
+    console.warn("Discord Activity nicht verbunden:", error);
   }
 
   connectSocket();
