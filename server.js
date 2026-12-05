@@ -220,25 +220,10 @@ if (botToken) {
         new ButtonBuilder()
           .setLabel("GameZone öffnen")
           .setStyle(ButtonStyle.Link)
-          .setURL("https://gamezone-discord-1.onrender.com")
-      );
-
-      await interaction.editReply({
-        embeds:[embed],
-        components:[row]
-      });
-    } catch(error) {
-      console.error("Fehler bei /play:",error);
-
-      if (interaction.deferred) {
+          .{
         await interaction.editReply("GameZone konnte gerade nicht geöffnet werden.").catch(()=>{});
       }
     }
   });
 
-  bot.login(botToken).catch(error=>{
-    console.error("Discord-Bot konnte nicht starten:",error);
-  });
-} else {
-  console.log("Kein DISCORD_BOT_TOKEN gefunden.");
-}
+  bot.login(botToken).catch
