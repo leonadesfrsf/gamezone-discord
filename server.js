@@ -18,7 +18,6 @@ import {
   ButtonStyle
 } from "discord.js";
 
-// SERVER
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -27,89 +26,168 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 app.use(express.static(path.join(__dirname, "dist")));
 
-app.get("*", (req, res, next) => {
-  if (
-    req.path.startsWith("/socket.io") ||
-    req.path.startsWith("/health")
-  ) return next();
-
-  res.sendFile(
-    path.join(__dirname, "dist", "index.html"),
-    (err) => {
-      if (err) next();
-    }
-  );
+app.get("/health", (_req,res) => {
+  res.json({ok:true,name:"GameZone"});
 });
 
-const httpServer = http.createServer(app);
+app.get("*",(req,res,next)=>{
+  if(req.path.startsWith("/socket.io")) return next();
 
-const io = new Server(httpServer, {
-  cors: { origin: "*" }
+  res.sendFile(path.join(__dirname,"dist","index.html"),err=>{
+    if(err) next();
+  });
 });
 
-app.get("/health", (_req, res) => {
-  res.json({ ok: true, name: "GameZone" });
+const httpServer=http.createServer(app);
+
+const io=new Server(httpServer,{
+  cors:{origin:"*"}
 });
 
-// SPIELE-SYNCHRONISATION
-io.on("connection", (socket) => {
+// SPIELRÄUME
+const rooms=new Map();
 
-  socket.on("join-room", ({ room, player } = {}) => {
-    if (
-      typeof room !== "string" ||
-      room.length < 1 ||
-      room.length > 100
-    ) return;
+function makeCode() {
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code;
 
-    socket.join(room);
-    socket.data.room = room;
-    socket.data.player = String(player || "Spieler").slice(0, 24);
+  do {
+    code=Array.from({length:6},()=>chars[Math.floor(Math.random()*chars.length)]).join("");
+  } while(rooms.has(code));
 
-    socket.to(room).emit("player-joined", socket.data.player);
+  return code;
+}
 
-    socket.emit("room-ready", {
-      room,
-      player: socket.data.player
+function publicPlayers(room) {
+  return room.players.map(p=>p.name);
+}
+
+function removePlayer(socket) {
+  const code=socket.data.room;
+  if (!code) return;
+
+  const room=rooms.get(code);
+  if (!room) return;
+
+  room.players=room.players.filter(p=>p.id!==socket.id);
+  socket.to(code).emit("player-left",socket.data.player || "Spieler");
+
+  if (room.players.length===0) {
+    rooms.delete(code);
+    return;
+  }
+
+  io.to(code).emit("room-players",publicPlayers(room));
+}
+
+io.on("connection",socket=>{
+
+  socket.on("create-room",({player}={},callback)=> {
+    removePlayer(socket);
+
+    const code=makeCode();
+    const name=String(player || "Spieler").slice(0,24);
+
+    const room={
+      host:socket.id,
+      players:[{id:socket.id,name,role:"host"}],
+      state:null
+    };
+
+    rooms.set(code,room);
+    socket.join(code);
+    socket.data.room=code;
+    socket.data.player=name;
+    socket.data.role="host";
+
+    callback?.({
+      ok:true,
+      room:code,
+      players:publicPlayers(room)
     });
   });
 
-  socket.on("game-state", (state) => {
-    const room = socket.data.room;
+  socket.on("join-room",({room:code,player}={},callback)=> {
+    removePlayer(socket);
 
-    if (!room || !state || typeof state !== "object") return;
+    code=String(code || "").toUpperCase();
+    const room=rooms.get(code);
 
-    socket.to(room).emit("game-state", state);
-  });
-
-  socket.on("disconnect", () => {
-    if (socket.data.room) {
-      socket.to(socket.data.room).emit(
-        "player-left",
-        socket.data.player || "Ein Spieler"
-      );
+    if (!room) {
+      callback?.({ok:false,error:"Dieser Spielraum existiert nicht."});
+      return;
     }
+
+    if (room.players.length>=2) {
+      callback?.({ok:false,error:"Dieser Spielraum ist bereits voll."});
+      return;
+    }
+
+    const name=String(player || "Spieler").slice(0,24);
+
+    room.players.push({id:socket.id,name,role:"guest"});
+    socket.join(code);
+
+    socket.data.room=code;
+    socket.data.player=name;
+    socket.data.role="guest";
+
+    callback?.({
+      ok:true,
+      room:code,
+      players:publicPlayers(room),
+      state:room.state
+    });
+
+    io.to(code).emit("room-players",publicPlayers(room));
+    socket.to(code).emit("player-joined",name);
   });
 
+  socket.on("get-players",callback=> {
+    const room=rooms.get(socket.data.room);
+    callback?.({players:room ? publicPlayers(room) : []});
+  });
+
+  socket.on("game-state",state=> {
+    const code=socket.data.room;
+    const room=rooms.get(code);
+
+    if (!room || !state || typeof state!=="object") return;
+
+    if (!["chess","tic","connect"].includes(state.type)) return;
+
+    if (socket.data.role==="host") {
+      room.state=state;
+    } else {
+      // Der zweite Spieler darf nur einen laufenden Spielstand aktualisieren.
+      if (!room.state || room.state.type!==state.type) return;
+      room.state=state;
+    }
+
+    socket.to(code).emit("game-state",state);
+  });
+
+  socket.on("disconnect",()=> {
+    removePlayer(socket);
+  });
 });
 
-// SERVER STARTEN
-const port = Number(process.env.PORT || 3001);
+// SERVER START
+const port=Number(process.env.PORT || 3001);
 
-httpServer.listen(port, "0.0.0.0", () => {
+httpServer.listen(port,"0.0.0.0",()=>{
   console.log(`GameZone-Server läuft auf Port ${port}`);
 });
 
 // DISCORD BOT
-const botToken = process.env.DISCORD_BOT_TOKEN;
+const botToken=process.env.DISCORD_BOT_TOKEN;
 
 if (botToken) {
-
-  const bot = new Client({
-    intents: [GatewayIntentBits.Guilds]
+  const bot=new Client({
+    intents:[GatewayIntentBits.Guilds]
   });
 
-  bot.once(Events.ClientReady, async (readyBot) => {
-
+  bot.once(Events.ClientReady,async readyBot=>{
     console.log(`Discord-Bot online: ${readyBot.user.tag}`);
 
     try {
@@ -121,29 +199,24 @@ if (botToken) {
       ]);
 
       console.log("GameZone /play wurde eingerichtet.");
-
-    } catch (error) {
-      console.error("Slash-Befehl konnte nicht eingerichtet werden:", error);
+    } catch(error) {
+      console.error("Slash-Befehl Fehler:",error);
     }
-
   });
 
-  bot.on(Events.InteractionCreate, async (interaction) => {
-
+  bot.on(Events.InteractionCreate,async interaction=>{
     if (!interaction.isChatInputCommand()) return;
-    if (interaction.commandName !== "play") return;
+    if (interaction.commandName!=="play") return;
 
     try {
       await interaction.deferReply();
 
-      const embed = new EmbedBuilder()
+      const embed=new EmbedBuilder()
         .setTitle("🎮 GameZone")
-        .setDescription(
-          "Spiele mit deinen Freunden Schach, Tic-Tac-Toe und mehr!"
-        )
+        .setDescription("Erstelle ein Duell, lade Freunde ein und spielt zusammen!")
         .setColor(0x5865F2);
 
-      const row = new ActionRowBuilder().addComponents(
+      const row=new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setLabel("GameZone öffnen")
           .setStyle(ButtonStyle.Link)
@@ -151,26 +224,21 @@ if (botToken) {
       );
 
       await interaction.editReply({
-        embeds: [embed],
-        components: [row]
+        embeds:[embed],
+        components:[row]
       });
-
-    } catch (error) {
-      console.error("Fehler beim Ausführen von /play:", error);
+    } catch(error) {
+      console.error("Fehler bei /play:",error);
 
       if (interaction.deferred) {
-        await interaction.editReply(
-          "❌ GameZone konnte gerade nicht geöffnet werden."
-        ).catch(console.error);
+        await interaction.editReply("GameZone konnte gerade nicht geöffnet werden.").catch(()=>{});
       }
     }
-
   });
 
-  bot.login(botToken).catch((error) => {
-    console.error("Discord-Bot konnte nicht starten:", error);
+  bot.login(botToken).catch(error=>{
+    console.error("Discord-Bot konnte nicht starten:",error);
   });
-
 } else {
   console.log("Kein DISCORD_BOT_TOKEN gefunden.");
 }
