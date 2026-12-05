@@ -1,16 +1,450 @@
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
-:root{font-family:"DM Sans",sans-serif;color:#f4f6ff;background:#0a1020;font-synthesis:none}
-*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#263d73 0,#111a31 42%,#080d19 100%)}
-button{font:inherit;cursor:pointer}.shell{max-width:1050px;margin:auto;padding:22px 26px 18px;min-height:100vh;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18;padding:4px 0 18px}
-.brand{font:700 22px "Space Grotesk";letter-spacing:1px}.brand span{color:#8aa7ff}.online{font-size:12px;color:#b9c7e9;background:#ffffff0d;border:1px solid #ffffff18;border-radius:30px;padding:8px 12px}.online i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#57e6a1;margin-right:6px}
-.hero{text-align:center;padding:45px 0 27px}.eyebrow{font-size:11px;letter-spacing:3px;color:#9eb4ff;font-weight:800}.hero h1{font:700 clamp(32px,5vw,52px) "Space Grotesk";margin:10px 0}.hero h1 em{font-style:normal;color:#9bb2ff}.hero p:last-child{color:#aab7d3;margin:0}
-.game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.game-card{border:1px solid #ffffff1b;border-radius:20px;text-align:left;color:white;padding:22px;background:#ffffff0b;transition:.18s;min-height:205px}.game-card:hover{transform:translateY(-4px);border-color:#9bb2ff88;background:#ffffff12}.game-icon{font-size:32px;margin-bottom:14px}.game-card h2{font:700 22px "Space Grotesk";margin:0 0 6px}.game-card p{color:#c1cce3;margin:0 0 18px}.game-card span{font-size:11px;color:#94a9d8;letter-spacing:.3px}.chess-card{background:linear-gradient(145deg,#283b69aa,#ffffff08)}.tic-card{background:linear-gradient(145deg,#4c3168aa,#ffffff08)}.connect-card{background:linear-gradient(145deg,#6a3d2aaa,#ffffff08)}
-.room-bar{margin-top:24px;padding:14px 18px;border:1px solid #ffffff1a;background:#ffffff09;border-radius:14px;display:flex;align-items:center;gap:30px}.room-bar div{display:flex;flex-direction:column;gap:3px;min-width:0}.room-bar small{font-size:9px;color:#8296c0;letter-spacing:1.5px}.room-bar strong{font-size:12px;overflow-wrap:anywhere}.room-bar button,.secondary{margin-left:auto;background:#273a68;color:#e8edff;border:1px solid #526cae;border-radius:9px;padding:9px 13px}.hint{text-align:center;color:#7183a8;font-size:11px;margin:12px 0 28px}
-footer{margin-top:auto;text-align:center;color:#607294;font-size:11px;padding-top:24px}
-.game-head{display:flex;align-items:center;gap:18px;padding:30px 0 22px}.game-head h1{font:700 30px "Space Grotesk";margin:0}.game-head p{margin:3px 0 0;color:#9eaccb;font-size:13px}.back{background:#ffffff0d;border:1px solid #ffffff22;color:#eaf0ff;padding:9px 13px;border-radius:10px}.room-pill{margin-left:auto;font-size:11px;color:#9fe9c5;background:#1a493b66;padding:8px 11px;border-radius:20px}.board-wrap,.simple-game{display:flex;flex-direction:column;align-items:center;gap:18px;padding:8px 0 30px}.turn{color:#c6d3f0;font-weight:700;font-size:14px;text-align:center;min-height:20px}
-.chessboard{display:grid;grid-template-columns:repeat(8,min(10vw,62px));grid-template-rows:repeat(8,min(10vw,62px));border:8px solid #263657;border-radius:10px;overflow:hidden;box-shadow:0 18px 55px #0007}.square{border:0;display:grid;place-items:center;padding:0}.square.light{background:#dce4f1}.square.dark{background:#6883a9}.square.chosen{box-shadow:inset 0 0 0 4px #a5e7a0}.piece{font-size:clamp(24px,6vw,43px);line-height:1}.white-piece{color:#fff;text-shadow:0 2px 3px #28364d,1px 1px 0 #28364d}.black-piece{color:#18243b;text-shadow:0 1px 1px #fff8}
-.game-actions{display:flex;width:min(100%,520px)}.secondary{margin:0}.tic-board{display:grid;grid-template-columns:repeat(3, min(22vw,110px));gap:9px}.tic-cell{height:min(22vw,110px);border:1px solid #7188bd55;background:#ffffff0d;border-radius:14px;color:#c5d5ff;font-size:clamp(32px,8vw,52px);font-weight:800}.tic-cell:hover,.connect-cell:hover{background:#ffffff1a}
-.connect-board{display:grid;grid-template-columns:repeat(7,min(10vw,58px));gap:6px;background:#294b9c;padding:12px;border-radius:16px}.connect-cell{width:min(10vw,58px);height:min(10vw,58px);border:0;border-radius:50%;background:#101a31;color:white;font-size:clamp(20px,5vw,34px);display:grid;place-items:center}
-.toast{height:20px;text-align:center;color:#9fe9c5;font-size:12px;opacity:0}.toast.show{opacity:1}
-@media(max-width:680px){.shell{padding:14px}.game-grid{grid-template-columns:1fr}.game-card{min-height:145px}.hero{padding:28px 0 20px}.room-bar{gap:12px;flex-wrap:wrap}.room-bar button{margin-left:0}.game-head{gap:10px;flex-wrap:wrap}.game-head h1{font-size:24px}.room-pill{margin-left:0}.chessboard{border-width:5px}}
+
+:root {
+  font-family:"DM Sans",sans-serif;
+  color:#f4f6ff;
+  background:#080d19;
+  font-synthesis:none;
+}
+
+* {box-sizing:border-box}
+
+body {
+  margin:0;
+  min-width:320px;
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 50% -20%,#294b91 0,#111d39 42%,#080d19 100%);
+}
+
+button,input {font:inherit}
+button {cursor:pointer;transition:.18s}
+
+.shell {
+  max-width:1100px;
+  margin:auto;
+  padding:22px 26px;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:5px 0 18px;
+  border-bottom:1px solid #ffffff19;
+  gap:12px;
+}
+
+.brand {
+  font:700 25px "Space Grotesk";
+  letter-spacing:1px;
+}
+
+.brand span {color:#8eafff}
+
+.top-actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.online {
+  color:#b9c7e9;
+  background:#ffffff0d;
+  border:1px solid #ffffff20;
+  border-radius:30px;
+  padding:9px 13px;
+  font-size:12px;
+}
+
+.online i {
+  display:inline-block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#57e6a1;
+  margin-right:6px;
+}
+
+.join-top,.primary {
+  border:0;
+  border-radius:10px;
+  padding:11px 18px;
+  color:white;
+  font-weight:700;
+  background:linear-gradient(135deg,#4778e8,#7558df);
+  box-shadow:0 6px 22px #416de544;
+}
+
+.join-top:hover,.primary:hover {
+  transform:translateY(-2px);
+  filter:brightness(1.12);
+}
+
+.hero {
+  text-align:center;
+  padding:65px 0 35px;
+}
+
+.eyebrow {
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:3px;
+  color:#9eb8ff;
+}
+
+.hero h1,.join-panel h1 {
+  font:700 clamp(34px,6vw,57px) "Space Grotesk";
+  margin:12px 0;
+}
+
+.hero h1 em,.join-panel h1 em {
+  color:#91adff;
+  font-style:normal;
+}
+
+.hero p:last-child,.join-panel p {
+  color:#aab9d7;
+  font-size:14px;
+}
+
+.game-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:18px;
+}
+
+.game-card {
+  min-height:220px;
+  padding:25px;
+  border:1px solid #ffffff20;
+  border-radius:20px;
+  text-align:left;
+  color:white;
+  background:#ffffff0b;
+  transition:.2s;
+}
+
+.game-card:hover {
+  transform:translateY(-6px);
+  border-color:#9bb5ff;
+  box-shadow:0 15px 40px #0005;
+}
+
+.chess-card {
+  background:linear-gradient(145deg,#294b86,#101a32);
+}
+
+.tic-card {
+  background:linear-gradient(145deg,#50377c,#17152f);
+}
+
+.connect-card {
+  background:linear-gradient(145deg,#70452d,#211b25);
+}
+
+.game-icon {
+  font-size:37px;
+  margin-bottom:16px;
+}
+
+.game-card h2 {
+  font:700 23px "Space Grotesk";
+  margin:0 0 7px;
+}
+
+.game-card p {
+  color:#c5d0e7;
+  font-size:13px;
+}
+
+.game-card span {
+  color:#9db4e9;
+  font-size:11px;
+}
+
+.room-panel {
+  margin:0 0 23px;
+  padding:17px 20px;
+  display:flex;
+  align-items:center;
+  gap:25px;
+  flex-wrap:wrap;
+  background:#ffffff0b;
+  border:1px solid #ffffff1b;
+  border-radius:16px;
+}
+
+.room-panel div {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:100px;
+}
+
+.room-panel small {
+  color:#91a5d0;
+  font-size:10px;
+  letter-spacing:1px;
+}
+
+.room-panel strong {
+  font-size:16px;
+  letter-spacing:1px;
+}
+
+.room-panel button {margin-left:auto}
+
+.room-info {
+  margin-top:20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  color:#aab9d7;
+  font-size:12px;
+}
+
+.secondary {
+  background:#263c6a;
+  color:#eaf0ff;
+  border:1px solid #526cae;
+  border-radius:9px;
+  padding:10px 15px;
+}
+
+.secondary:hover,.back:hover {
+  background:#38548b;
+}
+
+.join-panel {
+  max-width:470px;
+  width:100%;
+  margin:80px auto;
+  padding:35px;
+  border:1px solid #ffffff24;
+  border-radius:22px;
+  background:linear-gradient(145deg,#19294b,#10182c);
+  box-shadow:0 20px 60px #0005;
+}
+
+.join-panel h1 {
+  font-size:36px;
+}
+
+.join-panel input {
+  width:100%;
+  margin:9px 0;
+  padding:15px;
+  border-radius:10px;
+  border:1px solid #ffffff25;
+  outline:none;
+  color:white;
+  background:#080f20;
+}
+
+.join-panel input:focus {
+  border-color:#87a9ff;
+}
+
+#room-code {
+  text-align:center;
+  font-size:25px;
+  font-weight:800;
+  letter-spacing:7px;
+  text-transform:uppercase;
+}
+
+.join-panel button {
+  width:100%;
+  margin-top:12px;
+}
+
+.game-head {
+  display:flex;
+  align-items:center;
+  gap:17px;
+  flex-wrap:wrap;
+  padding:30px 0 22px;
+}
+
+.game-head h1 {
+  font:700 29px "Space Grotesk";
+  margin:0;
+}
+
+.game-head p {
+  color:#aab9d7;
+  font-size:13px;
+  margin:4px 0 0;
+}
+
+.back {
+  background:#ffffff0d;
+  color:white;
+  border:1px solid #ffffff25;
+  padding:10px 14px;
+  border-radius:10px;
+}
+
+.room-pill {
+  margin-left:auto;
+  padding:9px 12px;
+  color:#a9eaca;
+  background:#1b493c;
+  border-radius:20px;
+  font-size:11px;
+}
+
+.board-wrap,.simple-game {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:20px;
+  padding:15px 0 35px;
+}
+
+.turn {
+  color:#d5e0fa;
+  font-weight:700;
+  font-size:15px;
+  text-align:center;
+}
+
+.chessboard {
+  display:grid;
+  grid-template-columns:repeat(8,min(10vw,68px));
+  grid-template-rows:repeat(8,min(10vw,68px));
+  border:7px solid #192e5a;
+  border-radius:9px;
+  overflow:hidden;
+  box-shadow:0 20px 60px #0008;
+}
+
+.square {
+  border:0;
+  position:relative;
+  display:grid;
+  place-items:center;
+  padding:0;
+}
+
+.square.light {background:#dce9fa}
+.square.dark {background:#5480bd}
+
+.square.chosen {
+  box-shadow:inset 0 0 0 4px #a5ed8e;
+}
+
+.piece {
+  font-size:clamp(25px,6vw,49px);
+  line-height:1;
+  z-index:1;
+  user-select:none;
+}
+
+.white-piece {
+  color:#fff;
+  text-shadow:0 2px 3px #28364d,1px 1px 0 #28364d;
+}
+
+.black-piece {
+  color:#18243b;
+  text-shadow:0 1px 1px #fff8;
+}
+
+.coordinate {
+  position:absolute;
+  font-size:9px;
+  font-weight:800;
+  color:#1b3156;
+  pointer-events:none;
+}
+
+.coordinate.rank {top:3px;left:4px}
+.coordinate.file {bottom:2px;right:4px}
+
+.game-actions {
+  display:flex;
+  justify-content:center;
+}
+
+.tic-board {
+  display:grid;
+  grid-template-columns:repeat(3,min(23vw,115px));
+  gap:9px;
+}
+
+.tic-cell {
+  height:min(23vw,115px);
+  border:1px solid #7895d755;
+  background:#ffffff0d;
+  border-radius:15px;
+  color:#b9ceff;
+  font-size:clamp(34px,8vw,56px);
+  font-weight:800;
+}
+
+.tic-cell:hover {background:#ffffff20}
+
+.connect-board {
+  display:grid;
+  grid-template-columns:repeat(7,min(10vw,62px));
+  gap:7px;
+  background:#214d9c;
+  padding:13px;
+  border-radius:18px;
+  box-shadow:0 15px 40px #0006;
+}
+
+.connect-cell {
+  width:min(10vw,62px);
+  height:min(10vw,62px);
+  border:0;
+  border-radius:50%;
+  background:#101a31;
+  font-size:clamp(20px,5vw,36px);
+  display:grid;
+  place-items:center;
+}
+
+.connect-cell:hover {background:#1b2c4e}
+
+.toast {
+  min-height:20px;
+  text-align:center;
+  color:#9fe9c5;
+  font-size:12px;
+  opacity:0;
+}
+
+.toast.show {opacity:1}
+
+footer {
+  margin-top:auto;
+  text-align:center;
+  color:#7183a8;
+  font-size:11px;
+  padding-top:30px;
+}
+
+@media(max-width:680px) {
+  .shell {padding:14px}
+  .game-grid {grid-template-columns:1fr}
+  .game-card {min-height:155px}
+  .hero {padding:35px 0 25px}
+  .room-panel {gap:15px}
+  .room-panel button {margin-left:0}
+  .game-head {gap:10px}
+  .game-head h1 {font-size:23px}
+  .room-pill {margin-left:0}
+  .chessboard {
+    grid-template-columns:repeat(8,min(10.5vw,55px));
+    grid-template-rows:repeat(8,min(10.5vw,55px));
+    border-width:5px;
+  }
+  .join-panel {margin:45px auto;padding:24px}
+}
